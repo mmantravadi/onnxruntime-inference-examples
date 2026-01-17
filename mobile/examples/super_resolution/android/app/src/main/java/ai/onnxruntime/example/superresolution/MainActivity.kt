@@ -5,6 +5,7 @@ import ai.onnxruntime.extensions.OrtxPackage
 import android.annotation.SuppressLint
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.system.Os
 import android.util.Log
 import android.widget.Button
 import android.widget.ImageView
@@ -40,7 +41,25 @@ class MainActivity : AppCompatActivity() {
         // Note: These are used to decode the input image into the format the original model requires,
         // and to encode the model output into png format
         val sessionOptions: OrtSession.SessionOptions = OrtSession.SessionOptions()
-        sessionOptions.registerCustomOpLibrary(OrtxPackage.getLibraryPath())
+        sessionOptions.registerCustomOpLibrary(OrtxPackage.getLibraryPath());
+
+        sessionOptions.setExecutionMode(OrtSession.SessionOptions.ExecutionMode.SEQUENTIAL)
+        sessionOptions.setIntraOpNumThreads(0)
+        sessionOptions.setMemoryPatternOptimization(false)
+        sessionOptions.setSessionLogLevel(OrtLoggingLevel.ORT_LOGGING_LEVEL_VERBOSE)
+        sessionOptions.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+
+        //QNN
+        Os.setenv("ADSP_LIBRARY_PATH", applicationInfo.nativeLibraryDir, true)
+        val qnn_options = mutableMapOf(
+            "backend_type" to "htp",
+            "htp_performance_mode" to "sustained_high_performance",
+            "htp_graph_finalization_optimization_mode" to "3",
+            "qnn_context_priority" to "high",
+            "enable_htp_fp16_precision" to "1"
+        )
+        sessionOptions.addQnn(qnn_options)
+
         ortSession = ortEnv.createSession(readModel(), sessionOptions)
 
         superResolutionButton?.setOnClickListener {
